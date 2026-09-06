@@ -70,7 +70,7 @@ def job_abs_path(job:dict,key:str)->Path|None:
         if not isinstance(v,dict) or part not in v:return None
         v=v[part]
     if not v:return None
-    return (DATA/v).resolve() if v.startswith('print_jobs/') else Path(v)
+    return (JOBS_DIR.parent/v).resolve() if v.startswith('print_jobs/') else Path(v)
 
 def put_asset(job:dict,key:str,path:Path)->str:
     """复制文件到任务目录，返回相对 data 的路径。"""

@@ -66,8 +66,8 @@
 - [x] 使用 OrcaSlicer 2.4.2 真实切片：Bambu Lab A1 0.4 nozzle、0.20mm Standard、Bambu PLA Basic。
 - [x] 切片校验：生成 `plate_1.gcode` 和切片版 `sliced.3mf`；600 层，最大 Z=120.00 mm，预计打印约 7 小时 35 分。
 - [x] 保留原始模型版文件为 `multicolor.model-only.3mf`，切片版替换为任务发送文件 `multicolor.3mf`。
-- [x] FTP 上传接口返回 HTTP 200；随后 MQTT `project_file` 启动命令返回 `ok=true`。
-- [ ] 设备回读仍为 `idle`，未观察到 `running/progress` 状态，因此本次记为“已上传并发出启动命令，但设备未确认开始打印”，不宣称实物打印已启动。
+- [x] FTP 上传接口返回 HTTP 200；早期 MQTT `ok=true` 仅代表客户端发布成功，该结论已被后续设备回执推翻。
+- [x] 设备回读仍为 `idle`；完整回执为 `err_code=84033543`，确认打印机拒绝未签名启动命令，实物没有启动。
 - 风险：设备端可能需要在屏幕“我的文件”中手动点选，或因局域网 FTPS/MQTT、文件 MD5、耗材/安全确认而忽略启动命令；下次应先用短小校验件做端到端启动验证。
 
 ### 发送链路复盘与修复
@@ -88,12 +88,29 @@
 - [x] 通过设备摄像头读取现场：纹理板，无成品占位；已用实际 PLA Basic 完整继承预设重新切片，修正旧切片密度为 0、Cool Plate 35°C 的配置问题。
 - [x] 20mm 同模型验收切片：100 层，纹理板 65°C、喷嘴 220°C、密度 1.26，树状支撑和 brim；预计 18 分 30 秒，黄色 AMS 槽位索引 3。
 - [x] 网页补齐首次导出、切片导入、AMS 槽位选择；模型上传返回完整任务，模型/颜色变更使旧切片失效；发送操作互斥并记录启动状态以阻止重复任务。
-- [x] 新 API 校验真实切片包；11 项针对性回归通过，此前完整后端 76 passed / 1 skipped，前端 2 passed、构建通过。
+- [x] 新 API 校验真实切片包；12 项针对性回归通过，完整后端 86 passed / 1 skipped，前端 2 passed、构建通过。
 - [x] 实机上传 4027304 bytes 成功；设备回执明确为 `err_code=84033543`。已修复只有错误码、没有 result 字段时被误判为超时的问题。
 - [ ] 实物首层/完成：设备拒绝未通过签名验证的启动命令。通过已授权 Bambu 客户端启动的替代路径受桌面控制权限未授予阻挡；没有禁用设备认证，也没有使用第三方提取的签名密钥。
 - [x] 正式服独立发布至 `/opt/two-to-three-releases/print-45a3005-20260905`；原工作目录完整保存在 `/opt/two-to-three-backup-print-45a3005-20260905`，数据备份 `/opt/print-data-backup-print-45a3005-20260905.tar.gz`。
 - [x] 正式服本机 API 验收：健康 200、匿名 401、登录 303、模型上传 201、非法切片 422、切片导入 201、测试数据清理 204；生产 GPU `gpu-4060-prod` 已重新上线。
-- [ ] 正式公网 HTTPS：Cloudflare 返回 525；源站本机 HTTPS 校验证书成功、API 200，公网直连携带域名的 TLS 被重置。尚未定位到可安全修改的网络配置，不能宣称公网验收通过。
+- [x] 正式服真实模型链路：上传 28MB GLB → `gpu-4060-prod` Blender 拆分 → 20mm 归一化 → 1 个 STL/预览 → 3MF 导出，尺寸 `13.456 × 9.018 × 20.0 mm`，导出文件 3598149 bytes。
+- [ ] 正式公网 HTTPS：Cloudflare 返回 525；源站本机 HTTPS 校验证书成功、API 200。直接以正式域名访问源站返回阿里云 `Non-compliance ICP Filing` 拦截页，根因是备案层拦截，应用发布无法解除，不能宣称公网验收通过。
 - [x] 内网 Git `origin/printworld-all` 与 GitHub fork `jewer3330/TwoToThree:printworld-all` 已推送；曹涵之仓库直接 push 返回 403，走现有 fork 提交路径。
 
 验收脚本：`scripts/verify_print_release.py`（不启动硬件的 API 验收）、`scripts/verify_real_print_pipeline.py`（真实 Blender 流程）、`scripts/slice_a1_smoke.py`（可复现切片）、`scripts/printer_snapshot.py`（现场图像）。
+
+### 闭环判定（2026-09-06）
+
+| 环节 | 状态 | 证据 / 结论 |
+|---|---|---|
+| 姿态、尺寸、预览 | 通过 | 开发与生产真实 Blender 任务均得到 XY 居中、Z=0、目标毫米高度的结果 |
+| 页面与 API | 通过 | 模型上传、分件、上色、模型 3MF、切片导入、AMS 选择、发送失败语义完整；生产 API 冒烟通过 |
+| 自动化回归 | 通过 | 后端 86 passed / 1 skipped；打印专项 12 passed；前端 2 passed；生产构建通过 |
+| 开发部署 | 通过 | Docker healthy，登录及打印工件 API 验收通过 |
+| 正式部署 | 通过（源站） | 独立发布、回滚和数据备份就绪；服务 healthy；生产 GPU 真实模型全链路通过 |
+| 正式公网域名 | 外部阻断 | 阿里云 ICP 备案拦截导致 Cloudflare 525；需完成备案或迁移至不受此备案策略限制的源站 |
+| 文件上传到 A1 | 通过 | 4.03MB 切片版 3MF 已通过 FTPS 上传 |
+| A1 自动启动及实物 | 设备策略阻断 | 固件返回 84033543，拒绝未签名命令；系统现在返回 HTTP 502 并保留回执，不再假报成功 |
+| 仓库交付 | 通过 | 内网 `origin/printworld-all`、GitHub fork 和上游 PR #2 同步到交付提交 |
+
+结论：软件修复、开发/正式源站部署与可验证计算链路已闭环；公网访问和实物自动启动未通过，阻断原因均已用外部系统回执确定，不能通过继续修改业务代码诚实地标为完成。

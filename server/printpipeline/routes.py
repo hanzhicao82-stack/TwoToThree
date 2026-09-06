@@ -237,6 +237,9 @@ def _send_to_printer(job_id:str,body:SendInput):
         result['ok']=res.get('ok',False)
         j['lastSend']['state']='accepted' if res.get('ok') else ('unknown' if res.get('unknown') else 'rejected')
         j['lastSend']['result']=res;jobs_mod.save_job(j)
+        if not res.get('ok'):
+            raise HTTPException(502,detail={'message':res.get('error','打印机拒绝启动命令'),
+                                            'errorCode':res.get('errorCode'),'uploaded':remote_name})
     return result
 
 @router.post('/printers/{printer_id}/print')
