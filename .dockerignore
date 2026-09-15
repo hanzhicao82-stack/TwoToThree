@@ -1,0 +1,14 @@
+.git
+.gitignore
+.codely-cli
+.pytest_cache
+.venv
+node_modules
+data
+dist
+tests
+docs
+design
+*.pyc
+__pycache__
+.DS_Store

@@ -1,5 +1,6 @@
 node_modules/
 dist/
+logs/
 .local/
 .venv/
 data/
@@ -32,3 +33,9 @@ assessment.json
 detail-inventory.json
 object-sculpt-spec.json
 review-layers.json
+
+# Codely CLI 本地记忆（不入库）
+CODELY.md
+.codely-cli/
+# Local tooling state and stray runtime logs
+*.log
